@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lumen – Musik und Fotos</title>
+<meta name="claude:search" content="Testseite für eine Liquid-Glass-Designsprache: eine kleine erfundene Musik- und Foto-App mit Glasknöpfen, Tableiste, Reglern, Schaltern und Menüs über Foto, hellem und dunklem Grund.">
+<link rel="stylesheet" href="liquid-glass.css">
+<style>
+  html { scroll-behavior: smooth; }
+  body { margin: 0; font: 600 16px/1.4 system-ui, sans-serif; background: #fff; color: #111; }
+  svg { fill: currentColor; display: block; }
+  section { position: relative; padding: 40px max(20px, (100% - 760px) / 2) 120px; }
+  h1 { margin: 0; font-size: 40px; line-height: 1.1; letter-spacing: -.02em; }
+  p { font-size: 21px; line-height: 1.55; margin: 20px 0; }
+  .row { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 16px; }
+  #jetzt { height: max(800px, 100svh); box-sizing: border-box; padding-bottom: 0; overflow: hidden; color: #fff; text-align: center; }
+  #jetzt > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
+  /* Sucherlinien und Titel laufen unter das klare Glas: daran sieht man die Brechung */
+  .guide { position: absolute; inset: 0; background: linear-gradient(#fff9 0 0) 0 268px / 100% 1px no-repeat, linear-gradient(90deg, #fff9 1px, #0000 1px) calc(50% + 47px) 0 / 158px 100%; }
+  .deep { position: absolute; inset: 400px 0 0; }   /* dunkler Steg: sagt der Leiste, dass sie kippen soll */
+  .title { color: #2a1838; position: absolute; left: 0; right: 0; top: 104px; font-size: clamp(56px, 13vw, 118px); font-weight: 800; line-height: 1; letter-spacing: -.03em; }
+  .controls { position: absolute; left: 0; right: 0; top: 176px; gap: 22px; flex-wrap: nowrap; }
+  .controls .lg { width: 76px; }
+  .controls .lg.big { width: 128px; }
+  .actions { position: absolute; left: 0; right: 0; top: 420px; }
+  .at { position: absolute; left: 0; right: 0; top: 510px; display: flex; justify-content: center; }
+  /* Konzentrisch: innen = aussen - Abstand. --r aussen, --pad Abstand */
+  .plate { --r: 30px; --pad: 18px; width: min(390px, 100% - 32px); border-radius: var(--r); padding: var(--pad) var(--pad) 10px; text-align: left; }
+  .plate .row { justify-content: flex-start; flex-wrap: nowrap; }
+  .cover { width: 56px; height: 56px; border-radius: calc(var(--r) - var(--pad)); background: conic-gradient(from 40deg, #f7b32b, #d7263d, #5c2751, #f7b32b); }
+  .banner { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; min-height: 230px; margin-top: 24px; --pad: 20px; padding: var(--pad); border-radius: calc(22px + var(--pad)); color: #fff; font-size: 34px; line-height: 1.15; font-weight: 800;
+    background: radial-gradient(circle at 82% 25%, #ffd23f 0 60px, #0000 61px), radial-gradient(circle at 70% 90%, #ff5d8f 0 110px, #0000 111px), repeating-linear-gradient(115deg, #1b4dd8 0 34px, #0fa3b1 34px 68px, #5b2a9d 68px 102px); }
+  .lg-menu { --lg-rad: 22px; }   /* wie der Knopf (halbe Hoehe): Die stehende Ecke bleibt gleich rund */
+  .menubox { position: relative; flex: none; font-size: 16px; font-weight: 600; }
+  .seg { margin: 28px 0 14px; }
+  .set { display: grid; grid-template-columns: auto 1fr; gap: 6px 18px; align-items: center; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; margin-top: 24px; }
+  .cards div { height: 170px; border-radius: 22px; padding: 16px; box-sizing: border-box; display: flex; align-items: flex-end; color: #fff; font-size: 20px; font-weight: 800; background: var(--c); }
+  #fotos { background: #fff; }
+  #alben { background: #0c0c10; color: #eeeef4; min-height: 100svh; box-sizing: border-box; }
+  #alben b { color: #35d466; }
+  .bar { position: fixed; left: 0; right: 0; bottom: 16px; z-index: 10; display: flex; justify-content: center; gap: 10px; pointer-events: none; }
+  .bar > * { pointer-events: auto; }
+  .bar .lg-icon { width: 62px; }
+  @media (max-width: 500px) { .title { top: 126px; font-size: 92px; } .controls { gap: 14px; } h1 { font-size: 34px; } .actions { gap: 10px; } }
+</style></head><body>
+
+<svg width="0" height="0" style="position:absolute"><defs>
+  <symbol id="play" viewBox="0 0 24 24"><path d="M6 3.6v16.8a1 1 0 0 0 1.5.9l14-8.4a1 1 0 0 0 0-1.8l-14-8.4A1 1 0 0 0 6 3.6z"/></symbol>
+  <symbol id="pause" viewBox="0 0 24 24"><rect x="4.5" y="3" width="6" height="18" rx="1.4"/><rect x="13.5" y="3" width="6" height="18" rx="1.4"/></symbol>
+  <symbol id="next" viewBox="0 0 24 24"><path d="M3 5v14a.8.8 0 0 0 1.2.7L16 12.7V19a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1h-3a1 1 0 0 0-1 1v6.3L4.2 4.3A.8.8 0 0 0 3 5z"/></symbol>
+  <symbol id="note" viewBox="0 0 24 24"><path d="M9 4.5 20 2v14a3.5 3 0 1 1-2-2.700V7.200L11 8.800V19a3.500 3 0 1 1-2-2.700z"/></symbol>
+  <symbol id="photo" viewBox="0 0 24 24"><path d="M5 3h14a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3zm-1 15h16l-5-7-4 5-2.500-3zM8 6.500a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></symbol>
+  <symbol id="grid" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1.6"/><rect x="13" y="3" width="8" height="8" rx="1.6"/><rect x="3" y="13" width="8" height="8" rx="1.6"/><rect x="13" y="13" width="8" height="8" rx="1.6"/></symbol>
+  <symbol id="find" viewBox="0 0 24 24"><path d="M10.500 3a7.500 7.500 0 1 0 4.600 13.400l4.700 4.700 1.500-1.500-4.700-4.700A7.500 7.500 0 0 0 10.500 3zm0 2.200a5.300 5.300 0 1 1 0 10.600 5.300 5.300 0 0 1 0-10.600z"/></symbol>
+</defs></svg>
+
+<section id="jetzt" data-lg-mirror data-lg-bg="light busy">
+  <img src="steg.jpg" alt="Holzsteg an einem See kurz nach Sonnenuntergang"><div class="guide"></div><div class="deep" data-lg-bg="dark busy"></div>
+  <h1 class="title">Abend</h1>
+  <div class="row controls">
+    <button class="lg lg-icon" data-lg="clear" data-lg-dim="soft" aria-label="Zurück"><svg width="34" height="34" style="transform:scaleX(-1)"><use href="#next"/></svg></button>
+    <button class="lg lg-icon big" data-lg="clear" data-lg-dim="soft" aria-label="Pause"><svg width="52" height="52"><use href="#pause"/></svg></button>
+    <button class="lg lg-icon" data-lg="clear" data-lg-dim="soft" aria-label="Weiter"><svg width="34" height="34"><use href="#next"/></svg></button>
+  </div>
+  <div class="row actions">
+    <button class="lg">Teilen</button>
+    <button class="lg" data-lg="tint">Alle spielen</button>
+    <button class="lg" >Favorit</button>
+  </div>
+  <div class="at"><div class="lg plate" data-lg-tone="dark">
+    <div class="row"><div class="cover"></div><div style="flex:1">Wellen am Steg<br><span style="color:var(--lg-ink-2)">Feldaufnahme</span></div><svg width="24" height="24"><use href="#note"/></svg></div>
+    <label class="lg-slider"><input type="range" value="42" aria-label="Wiedergabeposition"></label>
+  </div></div>
+</section>
+
+<section id="fotos" data-lg-mirror data-lg-bg="light busy">
+  <h1>Deine Sommerfotos</h1>
+  <div class="banner">Tage<br>am See<div class="menubox"></div></div>
+  <div class="controls-slot"></div>
+  <p>248 Bilder, 3 neue Alben und eine Playlist für die Rückfahrt. Vom ersten Sprung ins Wasser bis zum letzten Licht über den Bergen.</p>
+  <div class="cards"><div style="--c:linear-gradient(160deg,#ff9f1c,#d7263d)">Morgenlicht</div><div style="--c:linear-gradient(160deg,#2ec4b6,#14539a)">Klares Wasser</div><div style="--c:linear-gradient(160deg,#b5179e,#3a0ca3)">Lagerfeuer</div><div style="--c:linear-gradient(160deg,#80b918,#1b5e20)">Waldweg</div></div>
+  <p>Alles bleibt auf deinem Gerät. Wähle ein Album, stelle die Lautstärke ein und lass die Bilder laufen, während die Musik weiterspielt. Am Abend entsteht daraus ein kurzer Rückblick.</p>
+</section>
+
+<section id="alben" data-lg-mirror data-lg-bg="dark busy">
+  <h1>Nachtmodus</h1>
+  <div class="banner">Lieder<br>für spät<div class="menubox" data-lg-bg="light busy"></div></div>
+  <div class="controls-slot"></div>
+  <p><b>28 Titel</b> diese Woche, <b>9 Tage</b> in Folge gehört. Dein Abend klingt nach Gitarre, Regen und leisen Stimmen.</p>
+  <div class="cards"><div style="--c:linear-gradient(160deg,#4361ee,#10002b)">Regen</div><div style="--c:linear-gradient(160deg,#f72585,#480ca8)">Neon</div><div style="--c:linear-gradient(160deg,#06d6a0,#073b4c)">Tiefsee</div><div style="--c:linear-gradient(160deg,#ffb703,#9d0208)">Glut</div></div>
+  <p><b>Als Nächstes</b> kommen leise Stücke bis <b>23:30 Uhr</b>. Danach blendet die Musik langsam aus.</p>
+</section>
+
+<div class="bar">
+  <nav class="lg lg-tabs" aria-label="Hauptnavigation">
+    <button aria-current="true"><svg width="24" height="24"><use href="#note"/></svg>Jetzt</button><button><svg width="24" height="24"><use href="#photo"/></svg>Fotos</button><button><svg width="24" height="24"><use href="#grid"/></svg>Alben</button></nav>
+  <button class="lg lg-icon" aria-label="Suchen"><svg width="26" height="26"><use href="#find"/></svg></button>
+</div>
+
+<template id="menu"><button class="lg">Optionen</button>
+  <div class="lg lg-menu" role="menu" aria-label="Album" data-lg-tone="dark"><button>Diashow starten</button><button>Album teilen</button><button>Als Favorit merken</button><button>Umbenennen</button></div></template>
+<template id="controls">
+  <nav class="lg lg-tabs lg-seg seg" aria-label="Ansicht"><button aria-current="true">Tag</button><button>Monat</button><button>Jahr</button></nav>
+  <div class="set"><span>Offline</span><label class="lg-switch"><input type="checkbox" checked aria-label="Offline verfügbar"></label>
+    <span>Lautstärke</span><label class="lg-slider"><input type="range" value="60" aria-label="Lautstärke"></label></div></template>
+
+<script>
+/* Bauteile in beide Abschnitte setzen; jedes Menü gehört zu seinem Knopf (das Übrige macht data-lg-menu) */
+for (const [slot, id] of [['.menubox', 'menu'], ['.controls-slot', 'controls']])
+  document.querySelectorAll(slot).forEach(e => e.append(document.getElementById(id).content.cloneNode(true)));
+document.querySelectorAll('.menubox').forEach((box, i) => box.children[0].dataset.lgMenu = box.children[1].id = 'album-' + i);
+</script>
+<script src="liquid-glass.js"></script>
+</body></html>

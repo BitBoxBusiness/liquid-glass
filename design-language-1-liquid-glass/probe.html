@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Liquid Glass – Materialprobe</title>
+<link rel="stylesheet" href="liquid-glass.css">
+<style>
+  body { margin: 0; font: 400 16px/1.4 system-ui, sans-serif; background: #fff; color: #111; }
+  section { position: relative; height: 620px; overflow: hidden; }
+  section > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
+  .at { position: absolute; left: var(--l); top: var(--t); }
+  h2 { position: absolute; left: 32px; top: 20px; margin: 0; font-size: 15px; font-weight: 600; }
+  svg { fill: currentColor; display: block; }
+  .plate { --r: 32px; --pad: 20px; border-radius: var(--r); padding: var(--pad); width: 380px; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .cover { width: 56px; height: 56px; border-radius: calc(var(--r) - var(--pad)); background: conic-gradient(from 40deg, #f7b32b, #d7263d, #5c2751, #f7b32b); }
+  .lg.menu { --lg-fill: rgb(255 255 255 / .6); --lg-blur: 1.5px; font-weight: 600; }   /* liegt ueber laufendem Text */
+  .menu { --r: 26px; --pad: 10px; border-radius: var(--r); padding: var(--pad); width: 220px; }
+  .menu button { all: unset; box-sizing: border-box; display: block; width: 100%; padding: 11px 14px; border-radius: calc(var(--r) - var(--pad)); cursor: pointer; }
+  .menu button:hover { background: var(--lg-sel); }
+  .grid { background: linear-gradient(#0003 1px, #0000 1px) 0 40px / 140px 140px, linear-gradient(90deg, #0003 1px, #0000 1px) 60px 0 / 140px 140px, linear-gradient(150deg, #e3e4e7, #8d929c 65%, #3b414b); }
+  .lines { background: #fff; padding: 60px 32px 0; box-sizing: border-box; font-size: 21px; font-weight: 600; line-height: 1.75; }
+  .night { background: #0c0c10; color: #e8e8ee; padding: 60px 32px 0; box-sizing: border-box; font-size: 30px; font-weight: 700; line-height: 1.6; height: 360px; }
+  .night b { color: #35c759; }
+</style></head><body>
+
+<svg width="0" height="0" style="position:absolute"><defs>
+  <symbol id="play" viewBox="0 0 24 24"><path d="M6 3.6v16.8a1 1 0 0 0 1.5.9l14-8.4a1 1 0 0 0 0-1.8l-14-8.4A1 1 0 0 0 6 3.6z"/></symbol>
+  <symbol id="pause" viewBox="0 0 24 24"><rect x="4.5" y="3" width="6" height="18" rx="1.4"/><rect x="13.5" y="3" width="6" height="18" rx="1.4"/></symbol>
+  <symbol id="next" viewBox="0 0 24 24"><path d="M3 5v14a.8.8 0 0 0 1.2.7L16 12.7V19a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1h-3a1 1 0 0 0-1 1v6.3L4.2 4.3A.8.8 0 0 0 3 5z"/></symbol>
+  <symbol id="home" viewBox="0 0 24 24"><path d="M11 2.8 2.6 10a1 1 0 0 0 .7 1.8H5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1v-8.2h1.7a1 1 0 0 0 .7-1.8L13 2.8a1.5 1.5 0 0 0-2 0z"/></symbol>
+  <symbol id="grid" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1.6"/><rect x="13" y="3" width="8" height="8" rx="1.6"/><rect x="3" y="13" width="8" height="8" rx="1.6"/><rect x="13" y="13" width="8" height="8" rx="1.6"/></symbol>
+  <symbol id="user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="5"/><path d="M2.5 21c.5-5 4.5-7 9.500-7s9 2 9.500 7z"/></symbol>
+  <symbol id="find" viewBox="0 0 24 24"><path d="M10.500 3a7.500 7.500 0 1 0 4.600 13.400l4.700 4.700 1.500-1.500-4.700-4.700A7.500 7.500 0 0 0 10.500 3zm0 2.200a5.300 5.300 0 1 1 0 10.600 5.300 5.300 0 0 1 0-10.600z"/></symbol>
+</defs></svg>
+
+<section data-lg-bg="light busy" id="photo"><img src="steg.jpg" alt="Steg am See bei Sonnenuntergang"><div data-lg-bg="dark busy" style="position:absolute;inset:480px 0 0"></div>
+  <button class="lg lg-icon at" data-lg="clear" data-lg-dim="soft" style="--l:330px;--t:128px;width:84px" aria-label="Zurück"><svg width="34" height="34" style="transform:scaleX(-1)"><use href="#next"/></svg></button>
+  <button class="lg lg-icon at" data-lg="clear" data-lg-dim="soft" style="--l:440px;--t:110px;width:120px" aria-label="Pause"><svg width="52" height="52"><use href="#pause"/></svg></button>
+  <button class="lg lg-icon at" data-lg="clear" data-lg-dim="soft" style="--l:586px;--t:128px;width:84px" aria-label="Weiter"><svg width="34" height="34"><use href="#next"/></svg></button>
+
+  <button class="lg at" style="--l:64px;--t:300px">Regular Glas</button>
+  <button class="lg at" data-lg="tint" style="--l:64px;--t:364px">Getöntes Glas</button>
+  <button class="lg at" data-lg="clear" style="--l:64px;--t:428px">Klares Glas</button>
+
+  <div class="lg plate at" data-lg-tone="dark" style="--l:776px;--t:64px">
+    <div class="row"><div class="cover"></div><div style="flex:1"><b>Wellen am Steg</b><br><span style="color:var(--lg-ink-2)">Feldaufnahme</span></div><svg width="26" height="26"><use href="#play"/></svg></div>
+    <label class="lg-slider" style="margin-top:10px"><input type="range" value="42" aria-label="Position"></label>
+  </div>
+  <button class="lg lg-icon at" data-lg-menu="probemenu" style="--l:776px;--t:270px" aria-label="Mehr"><svg width="22" height="22" viewBox="0 0 24 24"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
+  <div class="lg lg-menu" role="menu" data-lg-tone="dark" id="probemenu" aria-label="Mehr"><button>Kopieren</button><button>Teilen</button><button>Ablegen</button><button>Umbenennen</button></div>
+
+  <nav class="lg lg-tabs at" id="t1" style="--l:330px;--t:510px" aria-label="Probe">
+    <button aria-current="true"><svg width="24" height="24"><use href="#home"/></svg>Start</button><button><svg width="24" height="24"><use href="#grid"/></svg>Neu</button><button><svg width="24" height="24"><use href="#user"/></svg>Profil</button></nav>
+  <button class="lg lg-icon at" style="--l:598px;--t:510px;width:62px" aria-label="Suchen"><svg width="24" height="24"><use href="#find"/></svg></button>
+</section>
+
+<section class="grid" data-lg-bg="light plain">
+  <div class="lg at" data-lg="clear" style="--l:120px;--t:90px;width:640px;height:240px;--lg-blur:0px;--lg-fill:rgb(255 255 255/.08)" data-lg-blob='[[20,20,200,200,100],[215,20,400,200,100]]' data-lg-k="110" data-lg-optics='{"bevel":100,"zoom":1,"fold":0.17,"edge":0}'></div>
+  <div class="lg at" data-lg="lens" style="--l:850px;--t:110px;width:240px;height:160px"></div>
+  <div class="at lg" style="--l:120px;--t:400px;width:420px;height:150px;border-radius:36px"></div>
+  <label class="lg-slider at" style="--l:640px;--t:400px;width:280px"><input type="range" value="60" aria-label="Regler"></label>
+  <label class="lg-switch at" style="--l:640px;--t:470px"><input type="checkbox" checked aria-label="Schalter"></label>
+  <label class="lg-switch at" style="--l:740px;--t:470px"><input type="checkbox" aria-label="Schalter aus"></label>
+</section>
+
+<section class="lines" data-lg-bg="light busy" style="height:420px"><div>Alles, was unter dem Glas liegt, bleibt spürbar da. Am Rand biegt sich die Schrift, in der Mitte steht sie ruhig.<br>Ein zweiter Absatz läuft unter der Leiste hindurch, damit man Kante, Weichheit und Lesbarkeit gemeinsam prüfen kann.<br>Noch eine Zeile Text, kräftig gesetzt, dann noch eine, und schließlich eine letzte ganz unten am Rand der Probe.</div>
+  <nav class="lg lg-tabs at" id="t2" style="--l:60px;--t:138px" aria-label="Probe hell"><button aria-current="true"><svg width="24" height="24"><use href="#home"/></svg>Start</button><button><svg width="24" height="24"><use href="#grid"/></svg>Neu</button><button><svg width="24" height="24"><use href="#user"/></svg>Profil</button></nav>
+  <nav class="lg lg-tabs lg-seg at" id="t3" style="--l:480px;--t:200px" aria-label="Segment"><button aria-current="true">Tag</button><button>Woche</button><button>Monat</button></nav>
+  <div class="lg menu at" style="--l:860px;--t:100px"><button>Kopieren</button><button>Teilen</button><button>Ablegen</button></div>
+</section>
+
+<section class="night" data-lg-bg="dark busy">6 <b>28</b> Einheiten diese Woche, <b>9 Tage</b> in Folge.<br>Ruhepuls 58, <b>Schlaf 7:40</b>, Schritte 11 204.
+  <nav class="lg lg-tabs at" id="t4" style="--l:60px;--t:96px" aria-label="Probe dunkel"><button><svg width="24" height="24"><use href="#home"/></svg>Start</button><button aria-current="true"><svg width="24" height="24"><use href="#grid"/></svg>Neu</button><button><svg width="24" height="24"><use href="#user"/></svg>Profil</button></nav>
+  <button class="lg lg-icon at" style="--l:326px;--t:96px;width:62px" aria-label="Suchen"><svg width="24" height="24"><use href="#find"/></svg></button>
+  <button class="lg at" data-lg="tint" style="--l:440px;--t:104px">Fertig</button>
+  <button class="lg at" data-lg="clear" data-lg-dim style="--l:560px;--t:104px">Klar, abgedunkelt</button>
+</section>
+
+<script src="liquid-glass.js"></script>
+</body></html>

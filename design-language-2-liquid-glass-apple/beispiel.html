@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Heute – Feldbuch</title>
+<meta name="claude:search" content="Beispiel-App Feldbuch, ein erfundenes Naturtagebuch mit Touren und Funden. Zeigt Glas-Bedienelemente mit Apple-Interface-Regeln: Tableiste, Seitenleiste, Listen, Karten, Blatt, Menü, Suche, hell und dunkel.">
+<link rel="stylesheet" href="liquid-glass.css"><link rel="stylesheet" href="apple-interface.css">
+<style>
+  /* Nur das Eigene dieser App: Akzent (gebrannte Blüte), Kopfbild, Kartenfarben */
+  :root { --accent: #a84600; --accent-fill: #b84c00; --accent-glass: #6e2c00; --accent-glass-dark: #ffcfa8; --land: #e3ebd6; --line: #bccaa6; --wood: #c5d8b0; }
+  @media (prefers-color-scheme: dark) { :root { --accent: #ffa056; --accent-fill: #b84c00; --land: #232d25; --line: #445143; --wood: #2f4033; } #hero img { filter: brightness(.72); } }
+  @media (prefers-contrast: more) { :root { --accent: #7a3200; --accent-fill: #8f3b00; --accent-glass: #7a3200; } }
+  @media (prefers-contrast: more) and (prefers-color-scheme: dark) { :root { --accent: #ffc79c; } }
+  #hero { display: grid; min-height: clamp(500px, 68svh, 620px); color: #fff; }
+  #hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgb(0 20 45 / .6), rgb(0 20 45 / .5) 26%, rgb(0 20 45 / .08) 48%, rgb(20 12 0 / .68) 84%); }
+  @media (prefers-color-scheme: light) { #hero::after { mask: linear-gradient(90deg, #0000 calc(var(--sidebar) - 90px), #000 calc(var(--sidebar) + 20px)); } }   /* unter der hellen Seitenleiste bleibt das Foto hell: Kontrast ohne milchige Füllung */
+  #hero > .ui-column { position: relative; z-index: 1; display: flex; flex-direction: column; padding-bottom: 28px; }
+  #hero .deep { position: absolute; inset: 0 0 0 var(--sidebar); }   /* dunkles Foto: Glas darüber wird dunkel. Die Seitenleiste liegt daneben und folgt dem System */
+  [data-scrolled] #hero .deep { display: none; }   /* jetzt liegt die helle Scroll-Kante unter der Toolbar */
+  #hero p { font: var(--t-callout); } #hero .tour { margin-top: auto; padding-top: 80px; } #hero .ui-btn { margin-top: 16px; }
+  .map { width: 100%; height: 100%; background: var(--land); }
+  .map .l { fill: none; stroke: var(--line); stroke-width: 1; } .map .w { fill: var(--wood); } .map .r { fill: none; stroke: var(--accent); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; } .map .o { fill: none; stroke: var(--bg-2); stroke-width: 8; stroke-linejoin: round; } .map circle { fill: var(--bg-2); stroke: var(--accent); stroke-width: 4; }
+  /* Hoehenlinien als Seitengrund: Unter Seitenleiste und Knoepfen liegt so immer etwas, das das Glas brechen kann */
+  .relief { position: fixed; z-index: -1; inset: 0; pointer-events: none; } .relief .map { background: none; } .relief .l { stroke-width: .8; opacity: .55; } .relief .w { opacity: .34; } .relief :is(.o, .r, circle) { display: none; }
+  @media (prefers-contrast: more) { .relief { display: none; } }
+  #tourmap { height: clamp(320px, 46svh, 440px); }
+  .facts { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; gap: 4px 36px; margin: 20px 0; } .facts dt { grid-row: 2; font: var(--t-footnote); color: var(--label-2); } .facts dd { font: var(--t-title3); }
+  .two { display: grid; gap: 32px; } @media (min-width: 1000px) { .two { grid-template-columns: 1fr 1fr; align-items: start; } }
+  .narrow { max-width: 640px; }
+  .lead { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; } .lead .lg-seg { display: flex; width: 100%; max-width: 340px; } .lead .lg-seg > button, .body .lg-seg > button { flex: 1; min-width: 0; padding: 0 6px; }
+  .body .lg-seg { display: flex; }
+  @media (min-width: 800px) { .phone { display: none !important; } } @media (max-width: 799px) { .wide-only { display: none !important; } }
+</style></head><body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400"/></symbol>
+  <symbol id="i-route" viewBox="0 0 24 24"><circle cx="6" cy="18.500" r="2.500"/><circle cx="18" cy="5.500" r="2.500"/><path d="M8.500 18.500H16a3.250 3.250 0 0 0 0-6.500H8a3.250 3.250 0 0 1 0-6.500h7.500"/></symbol>
+  <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M4 20c0-9 5-15.500 16-16 .5 11-5 16-11 16-2.500 0-4-1.500-4-4"/><path d="M4 20c2.500-5 5.500-8 10-10.500"/></symbol>
+  <symbol id="i-leaf-solid" viewBox="0 0 24 24"><path d="M20.500 3.500C10 3.700 4.200 8.800 4.200 14.700c0 .9.100 1.700.400 2.500 2.200-3.600 4.900-6 8.400-7.900-3.900 3-6.900 6.300-9.300 11l1.800.700 1-2c1 .7 2.200 1 3.500 1 6.500 0 11-6 10.500-16.500z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.500" cy="10.500" r="6.500"/><path d="m15.500 15.500 5 5"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 4.500v15M4.500 12h15"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><g fill="currentColor" stroke="none"><circle cx="5" cy="12" r="1.900"/><circle cx="12" cy="12" r="1.900"/><circle cx="19" cy="12" r="1.900"/></g></symbol>
+  <symbol id="i-sort" viewBox="0 0 24 24"><path d="M3.500 7h17M6.500 12h11M9.500 17h5"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol><symbol id="i-back" viewBox="0 0 24 24"><path d="m15 4.500-7.500 7.500 7.500 7.500"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.500 4.500 4.500L19 7"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 6.500h16M9 6V4.500a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1V6M6 6.500l.8 12.600a1.500 1.500 0 0 0 1.500 1.400h7.400a1.500 1.500 0 0 0 1.500-1.400L18 6.500M10 10.500v6M14 10.500v6"/></symbol>
+  <symbol id="i-pencil" viewBox="0 0 24 24"><path d="m4 20 1-4.500L16 4.500a1.800 1.800 0 0 1 2.500 0l1 1a1.800 1.800 0 0 1 0 2.500L8.500 19zM14 6.500l3.500 3.500"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M12 3.500v11M7.500 10.500l4.500 4.500 4.500-4.500M4.500 16v2.500a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V16"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><path d="M4 7h8M18 7h2M4 17h2M12 17h8"/><circle cx="15" cy="7" r="2.500"/><circle cx="9" cy="17" r="2.500"/></symbol>
+  <symbol id="i-side" viewBox="0 0 24 24"><rect x="3" y="4.500" width="18" height="15" rx="3.500"/><path d="M9.500 4.500v15"/></symbol>
+  <symbol id="i-tree" viewBox="0 0 24 24"><path d="M12 21v-9M12 16l3-2.500M8.500 16.500a4.500 4.500 0 0 1-2.300-8.300 6 6 0 0 1 11.600 0 4.500 4.500 0 0 1-2.300 8.300"/></symbol>
+  <symbol id="i-pick" viewBox="0 0 24 24"><path d="m8 9.500 4-4 4 4M8 14.500l4 4 4-4"/></symbol>
+  <symbol id="i-bird" viewBox="0 0 24 24"><path d="M4 13c4 0 5-2 7-5 1.500-2.300 5.500-2.500 6.500.5l3 1.500-3 1.500c-.5 5-4 7-8 7H6l4-4M9 18.500V21M13 18v3"/></symbol>
+</defs></svg>
+
+<div class="relief" aria-hidden="true"></div>
+<div class="ui-edge" aria-hidden="true"></div>
+
+<aside class="ui-sidebar"><div class="lg ui-panel">
+  <div style="display:flex;align-items:center;justify-content:space-between;padding:0 0 10px 12px"><strong class="ui-title3">Feldbuch</strong><button class="ui-btn plain round" id="hide" aria-label="Seitenleiste ausblenden" style="color:inherit"><svg class="ui-icon"><use href="#i-side"/></svg></button></div>
+  <label class="ui-search"><svg class="ui-icon" style="width:18px;height:18px"><use href="#i-search"/></svg><input type="search" placeholder="Touren und Funde" aria-label="Touren und Funde durchsuchen"><button type="button" aria-label="Suche löschen" hidden><svg class="ui-icon" style="width:16px;height:16px"><use href="#i-close"/></svg></button></label>
+  <nav aria-label="Bereiche" style="padding-top:14px"><a href="#/heute"><svg class="ui-icon"><use href="#i-sun"/></svg>Heute</a><a href="#/touren"><svg class="ui-icon"><use href="#i-route"/></svg>Touren</a><a href="#/funde"><svg class="ui-icon"><use href="#i-leaf"/></svg>Funde</a>
+    <h2>App</h2><a href="#/einstellungen"><svg class="ui-icon"><use href="#i-gear"/></svg>Einstellungen</a></nav></div></aside>
+
+<header class="ui-toolbar">
+  <div><div class="lg ui-group" id="show" hidden><button aria-label="Seitenleiste einblenden"><svg class="ui-icon"><use href="#i-side"/></svg></button></div><button class="lg lg-icon" id="back" aria-label="Zurück" hidden><svg class="ui-icon"><use href="#i-back"/></svg></button></div>
+  <div class="ui-toolbar-title" aria-hidden="true"></div>
+  <div><div class="lg ui-group"><button id="sortbtn" data-lg-menu="menu" aria-label="Sortieren" hidden><svg class="ui-icon"><use href="#i-sort"/></svg></button><button id="morebtn" data-lg-menu="menu" aria-label="Mehr"><svg class="ui-icon"><use href="#i-more"/></svg></button></div>
+    <button class="lg lg-icon phone" data-lg="tint" data-new aria-label="Neuer Fund" style="--lg-tint:var(--accent-fill)"><svg class="ui-icon"><use href="#i-plus"/></svg></button><button class="lg wide-only" data-lg="tint" data-new style="--lg-tint:var(--accent-fill);font-size:15px">Neuer Fund</button></div>
+</header>
+
+<main class="ui-main" tabindex="-1">
+  <section data-lg-mirror data-view="heute" data-title="Heute">
+    <div class="ui-bleed" id="hero" data-lg-bg="busy"><img src="grat.jpg" alt="" style="object-position:46% 34%"><div class="deep" data-lg-bg="dark busy"></div>
+      <div class="ui-column"><h1 class="ui-large">Heute</h1><p id="date"></p>
+        <div class="tour"><h2 class="ui-title1">Kammtour</h2><p>12,4 km mit freier Sicht nach beiden Seiten. Auf dem Grat liegt der erste Schnee.</p><a class="ui-btn photo" href="#/tour/3">Tour ansehen</a></div></div></div>
+    <div class="ui-column">
+      <div class="ui-section"><div class="ui-head"><h2 class="ui-title2">In deiner Nähe</h2><a class="ui-link" href="#/touren">Alle Touren</a></div><div class="ui-shelf" id="near"></div></div>
+      <div class="ui-section"><div class="ui-head"><h2 class="ui-title2">Letzte Funde</h2><a class="ui-link" href="#/funde">Alle Funde</a></div><div id="recent"></div></div></div>
+  </section>
+
+  <section data-lg-mirror data-view="touren" data-title="Touren" hidden><div class="ui-column">
+    <div class="lead"><h1 class="ui-large">Touren</h1><nav class="lg lg-tabs lg-seg" id="length" aria-label="Länge"><button aria-current="true">Alle</button><button>Bis 5 km</button><button>Länger</button></nav></div>
+    <div class="ui-cards" id="tours"></div></div></section>
+
+  <section data-lg-mirror data-view="tour" data-title="Tour" data-parent="touren" hidden>
+    <div class="ui-bleed" id="tourmap" data-lg-bg="busy"></div>
+    <div class="ui-column"><div class="ui-section" id="tour"></div></div></section>
+
+  <section data-lg-mirror data-view="funde" data-title="Funde" hidden><div class="ui-column"><div class="lead"><h1 class="ui-large">Funde</h1></div><div id="finds"></div></div></section>
+
+  <section data-lg-mirror data-view="suche" data-title="Suche" hidden><div class="ui-column"><div class="lead"><h1 class="ui-large">Suche</h1></div><div id="results" aria-live="polite"></div></div></section>
+
+  <section data-lg-mirror data-view="einstellungen" data-title="Einstellungen" data-parent="heute" hidden><div class="ui-column"><div class="lead"><h1 class="ui-large">Einstellungen</h1></div>
+    <div class="narrow">
+      <h2 class="ui-list-title">Aufzeichnung</h2>
+      <div class="ui-list">
+        <div class="ui-row"><span class="grow" id="s1">Standort merken</span><label class="lg-switch"><input type="checkbox" role="switch" checked aria-labelledby="s1"></label></div>
+        <div class="ui-row"><span class="grow" id="s2">Abends erinnern</span><label class="lg-switch"><input type="checkbox" role="switch" aria-labelledby="s2"></label></div></div>
+      <p class="ui-list-note">Der Fundort wird nur auf diesem Gerät gespeichert. Die Erinnerung kommt um 20 Uhr, wenn du an dem Tag unterwegs warst.</p>
+      <h2 class="ui-list-title ui-section">Karten</h2>
+      <div class="ui-list">
+        <label class="ui-row"><span class="grow">Einheit</span><select><option>Kilometer</option><option>Meilen</option></select><svg class="ui-icon" style="width:16px;height:16px;margin-inline-start:-6px;color:var(--label-2)"><use href="#i-pick"/></svg></label>
+        <div class="ui-row" style="flex-wrap:wrap;padding-bottom:4px"><span class="grow" id="s3">Speicher für Karten</span><output class="value ui-num">2,0 GB</output><label class="lg-slider" style="flex:1 0 100%"><input type="range" min="1" max="8" step=".5" value="2" aria-labelledby="s3"></label></div></div>
+      <p class="ui-list-note">Karten im Umkreis deiner Touren sind dann ohne Netz verfügbar.</p></div></div></section>
+</main>
+
+<div class="ui-dock">
+  <div class="lg ui-accessory" id="toast" role="status" hidden></div>
+  <div class="lg ui-accessory" id="live" hidden><span><b></b><span class="ui-num"></span></span><button class="ui-btn">Beenden</button></div>
+  <div class="ui-tabbar">
+    <nav class="lg lg-tabs" id="tabs" aria-label="Bereiche"><button><svg class="ui-icon solid" style="stroke-width:1.800"><use href="#i-sun"/></svg>Heute</button><button><svg class="ui-icon" style="stroke-width:2.200"><use href="#i-route"/></svg>Touren</button><button><svg class="ui-icon solid" style="stroke:none"><use href="#i-leaf-solid"/></svg>Funde</button></nav>
+    <button class="lg lg-icon" id="tosearch" aria-label="Suchen"><svg class="ui-icon"><use href="#i-search"/></svg></button>
+    <button class="lg lg-icon" id="fromsearch" aria-label="Suche schliessen" hidden><svg class="ui-icon"><use href="#i-close"/></svg></button>
+    <label class="lg ui-search" id="phonesearch" hidden><svg class="ui-icon"><use href="#i-search"/></svg><input type="search" placeholder="Touren und Funde" aria-label="Touren und Funde durchsuchen"><button type="button" aria-label="Suche löschen" hidden><svg class="ui-icon"><use href="#i-close"/></svg></button></label></div></div>
+
+<div class="lg lg-menu" role="menu" id="menu"></div>
+
+<dialog class="ui-modal" id="sheet" aria-labelledby="sheeth"><form class="lg ui-sheet lg-off" method="dialog" novalidate>
+  <header><button type="button" class="ui-btn round" id="cancel" aria-label="Abbrechen"><svg class="ui-icon"><use href="#i-close"/></svg></button><h2 class="ui-headline" id="sheeth">Neuer Fund</h2><button class="ui-btn round primary" id="done" aria-label="Fertig"><svg class="ui-icon"><use href="#i-check"/></svg></button></header>
+  <div class="body"><nav class="lg lg-tabs lg-seg" id="kind" aria-label="Art des Funds"><button type="button" aria-current="true">Blüte</button><button type="button">Baum</button><button type="button">Tier</button></nav>
+    <div><div class="ui-list"><label class="ui-row ui-field"><span>Name</span><input name="name" autocomplete="off" placeholder="z. B. Schafgarbe" aria-describedby="err" required></label><label class="ui-row ui-field"><span>Ort</span><input name="ort" autocomplete="off" placeholder="z. B. Hochwiese"></label><label class="ui-row ui-field"><span>Datum</span><input name="datum" type="date"></label>
+      <div class="ui-row"><span class="grow">Anzahl <span class="value ui-num" id="count" aria-live="polite">1</span></span><span class="ui-stepper"><button type="button" aria-label="Eins weniger"><svg class="ui-icon"><use href="#i-minus"/></svg></button><button type="button" aria-label="Eins mehr"><svg class="ui-icon"><use href="#i-plus"/></svg></button></span></div></div>
+      <p class="ui-error" id="err" hidden>Name eingeben, um den Fund zu speichern.</p></div></div></form></dialog>
+
+<dialog class="ui-modal" id="alert" role="alertdialog" aria-labelledby="alh" aria-describedby="alp"><form class="lg ui-alert lg-off" method="dialog"><h2 id="alh" tabindex="-1" style="outline:0"></h2><p id="alp"></p><div><button type="button" class="ui-btn">Abbrechen</button><button type="button" class="ui-btn danger">Löschen</button></div></form></dialog>
+
+<script src="liquid-glass.js"></script>
+<script>
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], root = document.documentElement;
+const esc = s => s.replace(/[&<>"]/g, c => `&#${c.charCodeAt()};`), icon = n => `<svg class="ui-icon"><use href="#i-${n}"/></svg>`;
+const day = d => new Date(d + 'T12:00').toLocaleDateString('de', { day: 'numeric', month: 'short' }), iso = d => d.toISOString().slice(0, 10), today = iso(new Date());
+$('#date').textContent = new Date().toLocaleDateString('de', { weekday: 'long', day: 'numeric', month: 'long' });
+
+/* ---- Inhalt ---- */
+const tours = [
+  ['Wiesenrunde', 4.2, 80, '1 Std. 10 Min.', 'Der Weg folgt dem Rand der Hochwiese, quert den Bach und führt an der alten Eiche vorbei zurück. Morgens ist das Licht am schönsten, und die Insekten sind noch träge.', ['Parkplatz Hochwiese', 'Bachsteg', 'Alte Eiche', 'Bienenhaus']],
+  ['Eichenweg', 7.8, 210, '2 Std. 20 Min.', 'Breite Waldwege unter hohen Eichen, dazwischen zwei Lichtungen mit Bänken. Nach Regen sind die Wurzeln rutschig.', ['Waldparkplatz', 'Erste Lichtung', 'Aussicht Nord']],
+  ['Bachpfad', 3.1, 40, '50 Min.', 'Ein schmaler Pfad direkt am Wasser. Mit etwas Geduld lässt sich hier die Wasseramsel beobachten.', ['Mühle', 'Kleines Wehr', 'Holzbrücke']],
+  ['Kammtour', 12.4, 640, '4 Std. 30 Min.', 'Steiler Aufstieg, dann fünf Kilometer mit freier Sicht nach beiden Seiten. Oben gibt es kein Wasser.', ['Talstation', 'Sattel', 'Gipfelkreuz', 'Berghütte']]];
+let finds = [['Kokardenblume', 'Hochwiese', 1, 0, '53% 78%', 0], ['Mädchenauge', 'Hochwiese', 14, 0, '61% 88%', 0], ['Stieleiche', 'Eichenweg', 1, 1, '', 2], ['Zitronenmonarde', 'Bachpfad', 3, 0, '23% 83%', 5], ['Wasseramsel', 'Bachpfad', 2, 2, '', 6]]
+  .map(([name, ort, n, kind, pos, ago], id) => ({ id, name, ort, n, kind, pos, datum: iso(new Date(Date.now() - ago * 864e5)) }));
+let order = 'Neueste zuerst', count = 1, kind = 0, edit = null, limit = 0;
+
+/* Höhenlinien und Route, aus dem Index gerechnet */
+function map(i, w = 640, h = 400, left = 0) {
+  const ring = (cx, cy, r, p) => 'M' + Array.from({ length: 60 }, (_, k) => { const a = k / 60 * 6.2832, q = r * (1 + .2 * Math.sin(2 * a + p) + .11 * Math.sin(3 * a + 2 * p) + .05 * Math.sin(5 * a)); return (cx + q * 1.5 * Math.cos(a)).toFixed(1) + ' ' + (cy + q * Math.sin(a)).toFixed(1); }).join('L') + 'Z';
+  const x = w * [.3, .66, .22, .55][i], y = h * [.42, .4, .62, .5][i], p = i * 1.7 + .6, rx = (w + left) / 2, ry = h * .5, n = 90, wob = t => 1 + .13 * Math.sin(t * 25.13 + p) + .06 * Math.sin(t * 43.98 + 2 * p) + .03 * Math.sin(t * 75.4);
+  const pts = Array.from({ length: n + 1 }, (_, k) => { const t = k / n, a = t * [6.283, 0, 3.6, 0][i] + p, q = h * (.25 + .05 * Math.sin(3 * a)) * wob(t); return i % 2 ? [rx + (t - .5) * .6 * Math.min(w - left, 700), ry + h * .17 * (Math.sin(t * 4.4 + p) + .9 * (wob(t) - 1))] : [rx + q * 1.35 * Math.cos(a), ry + q * Math.sin(a)]; });
+  const line = 'M' + pts.map(q => q.map(v => v.toFixed(1)).join(' ')).join('L');
+  return `<svg class="map" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path class="w" d="${ring(w * (1 - x / w), h * .8, h * .34, p + 2)}"/>${Array.from({ length: 15 }, (_, k) => `<path class="l" d="${ring(x + k * 5, y + k * 2, 14 + k * k * 1.3 + k * 12, p + k * .07)}"/>`).join('')}<path class="o" d="${line}"/><path class="r" d="${line}"/><circle cx="${pts[0][0]}" cy="${pts[0][1]}" r="7"/><circle cx="${pts[n][0]}" cy="${pts[n][1]}" r="7"/></svg>`;
+}
+const km = t => t[1].toLocaleString('de', { minimumFractionDigits: 1 }) + ' km';
+const card = t => `<a class="ui-card" href="#/tour/${tours.indexOf(t)}"><div class="media">${map(tours.indexOf(t))}</div><div class="text"><h3 class="ui-headline">${t[0]}</h3><p class="ui-subhead ui-num">${km(t)} · ${t[3]}</p></div></a>`;
+const thumb = f => f.pos ? `<span class="ui-thumb" style="background:url(wiese.jpg) ${f.pos} / 900% auto"></span>` : `<span class="ui-thumb">${icon(['leaf', 'tree', 'bird'][f.kind])}</span>`;
+const row = f => `<li><div class="ui-row" style="--row-indent:70px">${thumb(f)}<span class="grow"><span class="ui-headline">${esc(f.name)}</span><br><span class="ui-subhead">${[f.ort && esc(f.ort), f.n > 1 && f.n + '\u00a0Stück'].filter(Boolean).join(' · ') || 'Ohne Ort'}</span></span><span class="value ui-subhead">${f.datum === today ? 'Heute' : day(f.datum)}</span><button class="ui-btn plain round" style="color:var(--label-2);margin-inline-end:-10px" data-find="${f.id}" data-lg-menu="menu" aria-haspopup="menu" aria-expanded="false" aria-label="Aktionen für ${esc(f.name)}">${icon('more')}</button></div></li>`;
+const list = (a, none) => a.length ? `<ul class="ui-list">${a.map(row).join('')}</ul>` : none;
+const empty = (i, h, p, btn = '') => `<div class="ui-empty">${icon(i)}<h2 class="ui-title3">${h}</h2><p class="ui-subhead">${p}</p>${btn}</div>`;
+function render() {
+  const s = [...finds].sort((a, b) => order === 'Name' ? a.name.localeCompare(b.name, 'de') : b.datum.localeCompare(a.datum) || (b.id > 99) - (a.id > 99)), none = empty('leaf', 'Noch keine Funde', 'Halte fest, was dir unterwegs begegnet.', '<button class="ui-btn primary" data-new>Fund erfassen</button>');
+  $('#near').innerHTML = tours.slice(0, 3).map(card).join(''); $('#recent').innerHTML = list([...finds].sort((a, b) => b.datum.localeCompare(a.datum) || (b.id > 99) - (a.id > 99)).slice(0, 4), none); $('#finds').innerHTML = list(s, none);
+  $('#tours').innerHTML = tours.filter(t => !limit || (t[1] <= 5) === (limit === 1)).map(card).join(''); search();
+}
+let drawMap; addEventListener('resize', () => view.dataset.view === 'tour' && drawMap());
+function showTour(i) {
+  const t = tours[i], prof = Array.from({ length: 41 }, (_, k) => { const u = k / 40; return [u * 600, 104 - (Math.sin(u * 3.14) ** 1.4 * 62 + 12 * Math.sin(u * 11 + i) * Math.sin(u * 3.14)) * (.7 + t[2] / 2200)]; }).map(q => q.map(v => v.toFixed(1)).join(' ')).join('L');
+  drawMap = () => { const m = $('#tourmap'), z = 400 / m.offsetHeight; m.innerHTML = map(i, m.offsetWidth * z, 400, ($('.ui-sidebar').offsetWidth + 12) * z); };
+  $('#tour').innerHTML = `<div class="two"><div><h1 class="ui-large">${t[0]}</h1><dl class="facts ui-num"><dt>Strecke</dt><dd>${km(t)}</dd><dt>Aufstieg</dt><dd>${t[2]} m</dd><dt>Dauer</dt><dd>${t[3]}</dd></dl><p class="ui-read">${t[4]}</p><p style="margin-top:24px"><button class="ui-btn primary" data-start="${i}">Tour starten</button></p></div>
+    <div><h2 class="ui-list-title">Höhenprofil</h2><div class="ui-list" style="padding:16px 16px 12px"><svg viewBox="0 0 600 120" style="width:100%" role="img" aria-label="Höhenprofil, ${t[2]} Meter Aufstieg"><path d="M0 120L${prof}L600 120Z" fill="var(--fill-1)"/><path d="M${prof}" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linejoin="round"/></svg></div>
+    <h2 class="ui-list-title" style="margin-top:28px">Wegpunkte</h2><ul class="ui-list">${t[5].map((p, k) => `<li><div class="ui-row"><span class="grow">${p}</span><span class="value ui-num">${(t[1] * k / t[5].length).toLocaleString('de', { maximumFractionDigits: 1 })} km</span></div></li>`).join('')}</ul></div></div>`;
+}
+
+/* ---- Navigation: eine Ansicht je Adresse, Scrollposition bleibt ---- */
+const TABS = ['heute', 'touren', 'funde'], pos = {}; let here = '', view;
+function route() {
+  if (here) pos[here] = scrollY;
+  here = location.hash || '#/heute'; const [, name, arg] = here.split('/'); view = $(`[data-view="${name}"]`) || $('[data-view=heute]');
+  if (name === 'tour') showTour(+arg in tours ? +arg : 0);
+  $$('[data-view]').forEach(v => v.hidden = v !== view); view.classList.remove('ui-enter'); void view.offsetWidth; view.classList.add('ui-enter');
+  if (name === 'tour') drawMap();
+  const up = view.dataset.parent, title = name === 'tour' ? tours[arg]?.[0] : view.dataset.title, sec = up || view.dataset.view, i = TABS.indexOf(sec), srch = name === 'suche';
+  document.title = title + ' – Feldbuch'; $('.ui-toolbar-title').textContent = title;
+  $('#back').hidden = !up; $('#back').classList.toggle('phone', name === 'einstellungen'); $('#sortbtn').hidden = name !== 'funde'; $$('.ui-toolbar [data-new]').forEach(b => b.hidden = name === 'einstellungen');
+  $$('.ui-sidebar a').forEach(a => a.getAttribute('href') === '#/' + (name === 'einstellungen' ? name : sec) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  if (i >= 0 && $$('#tabs button')[i].ariaCurrent !== 'true') $('#tabs').lgSelect(i);
+  $('#tabs').hidden = $('#tosearch').hidden = srch; $('#fromsearch').hidden = $('#phonesearch').hidden = !srch;
+  scrollTo(0, pos[here] || 0); edge();
+}
+const go = h => location.hash === h ? scrollTo({ top: 0, behavior: 'smooth' }) : location.hash = h;
+const edge = () => { const h = $('h1', view); root.toggleAttribute('data-scrolled', h.getBoundingClientRect().bottom < 62); };
+addEventListener('hashchange', route); addEventListener('scroll', edge, { passive: true });
+$('#back').onclick = () => go('#/' + view.dataset.parent);
+const tab = () => go('#/' + TABS[$$('#tabs button').findIndex(b => b.ariaCurrent === 'true')]);
+$('#tabs').addEventListener('pointerup', () => setTimeout(tab)); $('#tabs').addEventListener('click', e => e.detail === 0 && setTimeout(tab));
+const side = on => { on ? root.style.removeProperty('--sidebar') : root.style.setProperty('--sidebar', '0px'); $('.ui-sidebar').hidden = !on; $('#show').hidden = on; $(on ? '#hide' : '#show button').focus(); if (view.dataset.view === 'tour') drawMap(); };
+$('#hide').onclick = () => side(false); $('#show button').onclick = () => side(true);
+
+/* ---- Suche: ein Begriff, zwei Felder ---- */
+let term = '', before = '#/heute'; const fields = $$('input[type=search]');
+function search() {
+  const q = term.trim().toLowerCase(), hit = s => s.toLowerCase().includes(q), a = q ? tours.filter(t => hit(t[0]) || hit(t[4])) : [], b = q ? finds.filter(f => hit(f.name) || hit(f.ort)) : [];
+  $('#results').innerHTML = !q ? empty('search', 'Touren und Funde durchsuchen', 'Zum Beispiel nach „Eiche“ oder „Bachpfad“.') : a.length + b.length === 0 ? empty('search', `Keine Treffer für „${esc(term.trim())}“`, 'Schreibweise prüfen oder einen kürzeren Begriff versuchen.') :
+    (b.length ? `<h2 class="ui-title2" style="margin-bottom:12px">Funde</h2>${list(b)}` : '') + (a.length ? `<h2 class="ui-title2" style="margin:${b.length ? 32 : 0}px 0 12px">Touren</h2><div class="ui-cards">${a.map(card).join('')}</div>` : '');
+}
+const setTerm = v => { term = v; fields.forEach(f => { if (f.value !== v) f.value = v; f.parentNode.lastElementChild.hidden = !v; }); search(); };
+fields.forEach(f => { f.oninput = () => { if (view.dataset.view !== 'suche') { before = here; location.hash = '#/suche'; } setTerm(f.value); }; f.parentNode.lastElementChild.onclick = () => { setTerm(''); f.focus(); }; });
+$('#tosearch').onclick = () => { before = here; location.hash = '#/suche'; route(); fields[1].focus(); }; $('#fromsearch').onclick = () => { setTerm(''); location.hash = before; };
+window.visualViewport?.addEventListener('resize', () => root.style.setProperty('--kb', Math.max(0, innerHeight - visualViewport.height - visualViewport.offsetTop) + 'px'));
+
+/* ---- Menü: Das Glas des Auslösers wird das Menü (liquid-glass.js, data-lg-menu). Hier entsteht nur der Inhalt, kurz bevor es aufgeht ---- */
+const menu = $('#menu');
+function fill(items, note) {
+  menu.innerHTML = (note ? `<p>${note}</p>` : '') + items.map((m, i) => m === '-' ? '<hr>' : `<button type="button" role="menuitem${m[3] === undefined ? '' : 'radio'}" ${m[3] === undefined ? '' : `aria-checked="${m[3]}"`} data-i="${i}" class="${m[4] || ''}">${m[1] ? m[3] === false ? '<span class="ui-icon"></span>' : icon(m[1]) : ''}${m[0]}</button>`).join('');
+  $$('button', menu).forEach(b => b.onclick = () => items[b.dataset.i][2]?.());
+}
+addEventListener('lg-menu', ({ target: b }) => {
+  menu.setAttribute('aria-label', b.getAttribute('aria-label'));
+  if (b.dataset.find) { const f = finds.find(f => f.id == b.dataset.find); fill([['Bearbeiten…', 'pencil', () => capture(f)], ['Fund sichern', 'save', () => save([f])], '-', ['Löschen', 'trash', () => remove(f), undefined, 'danger']]); }
+  if (b.id === 'morebtn') fill([['Funde als Tabelle sichern', 'save', () => save(finds)], ['Einstellungen', 'gear', () => go('#/einstellungen')], '-', ['Alle Funde löschen…', 'trash', () => ask('Alle Funde löschen?', `${finds.length} Funde werden endgültig entfernt. Touren bleiben erhalten.`, 'Löschen', () => { finds = []; render(); }), undefined, 'danger']]);
+  if (b.id === 'sortbtn') fill(['Neueste zuerst', 'Name'].map(o => [o, 'check', () => { order = o; render(); }, o === order]));
+  if (b.id === 'cancel') fill([['Änderungen verwerfen', 'trash', () => closeModal(sheet), undefined, 'danger'], ['Weiter bearbeiten', 'pencil']], 'Dieser Fund ist noch nicht gespeichert.');
+});
+
+/* ---- Modal: Glas materialisiert sich im <dialog>, beim Schliessen erst das Glas, dann der Dialog ---- */
+function openModal(d, first) { d.showModal(); LiquidGlass.init(d); requestAnimationFrame(() => requestAnimationFrame(() => { d.firstElementChild.classList.remove('lg-off'); first?.focus(); })); }
+function closeModal(d) { d.dataset.closing = ''; d.firstElementChild.classList.add('lg-off'); setTimeout(() => { d.close(); delete d.dataset.closing; }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 320); }
+function ask(title, text, verb, yes) { const d = $('#alert'), [no, ok] = $$('button', d); $('h2', d).textContent = title; $('p', d).textContent = text; ok.textContent = verb; no.onclick = () => closeModal(d); ok.onclick = () => { closeModal(d); yes(); }; d.oncancel = e => { e.preventDefault(); closeModal(d); }; openModal(d, $('h2', d)); }
+
+/* ---- Fund erfassen, bearbeiten, löschen ---- */
+const sheet = $('#sheet'), form = sheet.firstElementChild; let clean = '';
+const snap = () => JSON.stringify([form.name.value, form.ort.value, form.datum.value, count, kind]);
+const setCount = n => { count = Math.max(1, n); $('#count').textContent = count; $('.ui-stepper button').disabled = count === 1; };
+function capture(f) {
+  edit = f || null; $('#sheeth').textContent = f ? 'Fund bearbeiten' : 'Neuer Fund'; form.elements.name.value = f?.name || ''; form.ort.value = f?.ort || ''; form.datum.value = f?.datum || today; setCount(f?.n || 1); $('#err').hidden = true;
+  openModal(sheet, matchMedia('(pointer: fine)').matches ? form.elements.name : $('#cancel')); kind = f?.kind || 0; requestAnimationFrame(() => $('#kind').lgSelect(kind)); check(); clean = snap();
+}
+const check = () => { const ok = !!form.elements.name.value.trim(); $('#done').disabled = !ok; if (ok) $('#err').hidden = true; };
+form.elements.name.oninput = check; form.elements.name.onblur = e => { if (form.contains(e.relatedTarget) && e.relatedTarget.id !== 'cancel') $('#err').hidden = !!form.elements.name.value.trim(); };
+$$('.ui-stepper button').forEach((b, i) => b.onclick = () => setCount(count + (i ? 1 : -1))); $('#kind').addEventListener('lg-change', e => kind = e.detail);
+const leave = () => snap() === clean ? closeModal(sheet) : LiquidGlass.openMenu($('#cancel'), menu);
+$('#cancel').onclick = leave; sheet.oncancel = e => { e.preventDefault(); LiquidGlass.menuOpen ? LiquidGlass.closeMenu() : leave(); }; sheet.onclick = e => { if (e.target === sheet) leave(); };
+form.onsubmit = e => { e.preventDefault(); if ($('#done').disabled) return; const f = { ...edit, name: form.elements.name.value.trim(), ort: form.ort.value.trim(), datum: form.datum.value || today, n: count, kind };
+  edit ? Object.assign(edit, f) : finds.push({ ...f, id: Date.now(), pos: '' }); render(); closeModal(sheet); };
+{ let y0 = null, dy = 0; const h = $('header', form);   // Ziehen am Kopf schliesst (nur schmal)
+  h.onpointerdown = e => { if (innerWidth < 800 && !e.target.closest('button')) { y0 = e.clientY; h.setPointerCapture(e.pointerId); form.style.transition = 'none'; } };
+  h.onpointermove = e => { if (y0 !== null) form.style.transform = `translateY(${dy = Math.max(0, e.clientY - y0)}px)`; };
+  h.onpointerup = h.onpointercancel = () => { if (y0 === null) return; y0 = null; form.style.transition = form.style.transform = ''; if (dy > 110) leave(); dy = 0; }; }
+const toast = (text, undo) => { const t = $('#toast'); t.innerHTML = `<span>${esc(text)}</span><button class="ui-btn">Widerrufen</button><button class="ui-btn plain round" style="color:inherit;margin-inline-start:-8px" aria-label="Meldung schliessen">${icon('close')}</button>`; t.hidden = false; LiquidGlass.refresh(t); const [u, x] = $$('button', t); u.onclick = () => { undo(); t.hidden = true; render(); }; x.onclick = () => t.hidden = true; };
+const remove = f => { const old = finds; finds = finds.filter(g => g !== f); render(); toast(`„${f.name}“ gelöscht`, () => finds = old); };
+
+/* ---- Auslöser ---- */
+addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if ('new' in b.dataset) capture();
+  if (b.dataset.start) start(+b.dataset.start);
+});
+const save = a => { const u = URL.createObjectURL(new Blob([['Name;Ort;Anzahl;Datum', ...a.map(f => [f.name, f.ort, f.n, f.datum].join(';'))].join('\n')], { type: 'text/csv' })); Object.assign(document.createElement('a'), { href: u, download: 'Funde.csv' }).click(); };
+$('#length').addEventListener('lg-change', e => { limit = e.detail; render(); });
+$('.lg-slider input').oninput = e => $('output').textContent = (+e.target.value).toLocaleString('de', { minimumFractionDigits: 1 }) + ' GB';
+let clock; function start(i) { const t0 = Date.now(), l = $('#live'); $('b', l).textContent = tours[i][0]; const tick = () => { const s = (Date.now() - t0) / 1000 | 0; $('.ui-num', l).textContent = `Unterwegs seit ${s / 60 | 0}:${String(s % 60).padStart(2, '0')}`; }; clearInterval(clock); clock = setInterval(tick, 1000); tick(); l.hidden = false; $('button', l).onclick = () => { clearInterval(clock); l.hidden = true; }; }
+/* Systemwechsel hell/dunkel: auch grosse Glasflächen neu bestimmen */
+$('.relief').innerHTML = map(2);
+LiquidGlass.init(); render(); route();
+</script>
+</body></html>
