@@ -15,3 +15,7 @@ Die volle Lichtbrechung läuft in Chrome und Edge. Safari und Firefox zeigen ein
 `liquid-glass.css` und `liquid-glass.js` liegen dreimal vor und sollen gleich bleiben. Die Quelle ist `design-language-1-liquid-glass/`.
 
 Die in den Texten erwähnten Ordner `referenzen/` und `vergleich/` fehlen hier mit Absicht: Die Rechte an den Referenzbildern liegen bei ihren Urhebern. Zu den eingebundenen Fotos siehe `BILDNACHWEIS.md`.
+
+## Lizenz
+
+Code und Texte stehen unter der MIT-Lizenz, siehe [LICENSE](LICENSE). Die Fotos behalten ihre eigene Lizenz, siehe die `BILDNACHWEIS.md`-Dateien.
